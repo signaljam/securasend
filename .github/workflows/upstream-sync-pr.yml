@@ -5,43 +5,77 @@ on:
     - cron: "0 6 * * 1" # Mondays 6am UTC
   workflow_dispatch: {}
 
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out fork
+        uses: actions/checkout@v4
         with:
           ref: master
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Configure git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-      - name: Merge upstream
-        id: merge
+
+      - name: Fetch upstream
+        id: upstream
         run: |
           git remote add upstream https://github.com/timvisee/send.git
-          git fetch upstream
-          git merge upstream/master --no-edit || true
-          if ! git diff-index --quiet HEAD; then
-            echo "CHANGES=true" >> $GITHUB_OUTPUT
-          fi
-      - name: Commit and push if changed
-        if: steps.merge.outputs.CHANGES == 'true'
+          git fetch upstream master
+          COUNT=$(git rev-list --count master..upstream/master)
+          echo "COUNT=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "Upstream has $COUNT new commit(s)"
+
+      - name: Attempt merge
+        id: merge
         run: |
-          git commit -m "Merge upstream master"
-          git push origin master
-      - name: Open PR if changes exist
-        if: steps.merge.outputs.CHANGES == 'true'
+          set +e
+          git merge upstream/master --no-edit -m "Merge upstream master"
+          RESULT=$?
+          set -e
+          if [ $RESULT -eq 0 ]; then
+            echo "CLEAN=true" >> "$GITHUB_OUTPUT"
+            echo "Merge succeeded cleanly"
+          elif [ $RESULT -eq 1 ]; then
+            echo "CLEAN=false" >> "$GITHUB_OUTPUT"
+            echo "Merge conflicts:"
+            git diff --name-only --diff-filter=U | tee conflicted-files.txt
+            # Abort the conflicted merge; the PR will show upstream diff for manual handling
+            git merge --abort
+          else
+            echo "CLEAN=false" >> "$GITHUB_OUTPUT"
+            git merge --abort 2>/dev/null || true
+          fi
+
+      - name: Open PR (clean merge)
+        if: steps.merge.outputs.CLEAN == 'true' && steps.upstream.outputs.COUNT != '0'
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "Merge upstream master"
           branch: sync-upstream
+          delete-branch: true
           title: "Sync upstream master"
-          body: "Automated merge of upstream master into fork."
+          body: |
+            Automated clean merge of `timvisee/send` master into fork
+            (${{ steps.upstream.outputs.COUNT }} new commits).
+            Review, then merge to trigger the Docker image build.
+
+      - name: Open issue on conflict
+        if: steps.merge.outputs.CLEAN == 'false' && steps.upstream.outputs.COUNT != '0'
+        uses: peter-evans/create-issue-from-file@v5
+        with:
+          title: "Upstream sync needs manual merge"
+          content-filepath: ./conflicted-files.txt
           labels: automation
