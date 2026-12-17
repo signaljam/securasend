@@ -24,12 +24,15 @@ module.exports = {
       PRIMARY: config.ui_color_primary,
       ACCENT: config.ui_color_accent
     },
-    CUSTOM_ASSETS: config.ui_custom_assets
+    CUSTOM_ASSETS: config.ui_custom_assets,
+    SHOW_DELETE_CONFIRM: config.show_delete_confirm
   },
   DEFAULTS: {
     DOWNLOADS: config.default_downloads,
     DOWNLOAD_COUNTS: config.download_counts,
     EXPIRE_TIMES_SECONDS: config.expire_times_seconds,
-    EXPIRE_SECONDS: config.default_expire_seconds
+    EXPIRE_SECONDS: config.default_expire_seconds,
+    ARCHIVE_NAME_PREFIX: config.archive_name_prefix,
+    ARCHIVE_NAME_TEMPLATE: config.archive_name_template
   }
 };

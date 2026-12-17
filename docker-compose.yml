@@ -8,6 +8,9 @@ services:
       - "1443:1443"
     environment:
       - REDIS_HOST=redis
+      # Archive name for multi-file uploads, see docs/docker.md
+      # - ARCHIVE_NAME_PREFIX=Send-Archive
+      # - ARCHIVE_NAME_TEMPLATE={prefix}_{datetime}
   redis:
     image: redis:alpine
   selenium-firefox:

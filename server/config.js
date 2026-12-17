@@ -82,6 +82,16 @@ const conf = convict({
     default: 64,
     env: 'MAX_FILES_PER_ARCHIVE'
   },
+  archive_name_prefix: {
+    format: String,
+    default: 'Send-Archive',
+    env: 'ARCHIVE_NAME_PREFIX'
+  },
+  archive_name_template: {
+    format: String,
+    default: '{prefix}',
+    env: 'ARCHIVE_NAME_TEMPLATE'
+  },
   max_archives_per_user: {
     format: Number,
     default: 16,
@@ -111,6 +121,11 @@ const conf = convict({
     format: String,
     default: '',
     env: 'REDIS_DB'
+  },
+  redis_tls: {
+    format: Boolean,
+    default: false,
+    env: 'REDIS_TLS'
   },
   redis_event_expire: {
     format: Boolean,
@@ -223,6 +238,11 @@ const conf = convict({
     format: String,
     default: '',
     env: 'FXA_CSP_PROFILEIMAGE_URL'
+  },
+  show_delete_confirm: {
+    format: Boolean,
+    default: false,
+    env: 'SHOW_DELETE_CONFIRM'
   },
   survey_url: {
     format: String,
